@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>L'Avventura di Natale di Gaming Trousers: Salva il Natale da Boris</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #0b192c;
+            color: #f1faee;
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #e8f4f8;
+        }
+
+        .hud-top {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+            gap: 10px;
+        }
+
+        .hud-box {
+            background: rgba(11, 25, 44, 0.92);
+            border: 2px solid #ffb703;
+            border-radius: 14px;
+            padding: 10px 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            pointer-events: auto;
+        }
+
+        .hud-title {
+            font-family: 'Fredoka', sans-serif;
+            color: #ffb703;
+            font-size: 1.05rem;
+        }
+
+        .hud-sub {
+            font-size: 0.85rem;
+            color: #a8dadc;
+            margin-top: 2px;
+        }
+
+        .hud-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-ui {
+            background: #e63946;
+            color: white;
+            border: 2px solid #ffb703;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        #joystick-zone {
+            position: fixed;
+            bottom: 25px;
+            left: 25px;
+            width: 120px;
+            height: 120px;
+            background: rgba(11, 25, 44, 0.45);
+            border: 3px solid rgba(255, 183, 3, 0.8);
+            border-radius: 50%;
+            z-index: 20;
+            touch-action: none;
+        }
+
+        #joystick-knob {
+            position: absolute;
+            top: 35px;
+            left: 35px;
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle, #ffb703, #e63946);
+            border: 2px solid white;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .abxy-pad {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 145px;
+            height: 145px;
+            z-index: 25;
+        }
+
+        .pad-btn {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 3px solid white;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s;
+        }
+
+        .pad-btn:active, .pad-btn.pressed {
+            transform: scale(0.86);
+            filter: brightness(1.25);
+        }
+
+        #btn-Y { top: 0; left: 48px; background: #ffb703; color: #000; }
+        #btn-X { top: 48px; left: 0; background: #219ebc; }
+        #btn-B { top: 48px; right: 0; background: #e63946; }
+        #btn-A { bottom: 0; left: 48px; background: #2a9d8f; }
+
+        #prompt-banner {
+            position: fixed;
+            bottom: 180px;
+            right: 20px;
+            background: rgba(11, 25, 44, 0.92);
+            border: 2px solid #ffb703;
+            color: #ffb703;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            z-index: 20;
+            display: none;
+        }
+
+        #star-toast {
+            position: fixed;
+            top: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #ffb703, #fb8500);
+            color: #000;
+            padding: 12px 24px;
+            border-radius: 50px;
+            border: 3px solid #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.15rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+            z-index: 90;
+            display: none;
+            text-align: center;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .modal-box {
+            background: #152a47;
+            border: 3px solid #ffb703;
+            border-radius: 20px;
+            max-width: 550px;
+            width: 100%;
+            padding: 25px;
+            position: relative;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e63946;
+            color: white;
+            border: none;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .chapter-tag {
+            display: inline-block;
+            background: #ffb703;
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .modal-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            color: #ffb703;
+            margin-bottom: 12px;
+        }
+
+        .story-box {
+            background: rgba(11, 25, 44, 0.85);
+            padding: 14px;
+            border-radius: 12px;
+            border-left: 4px solid #e63946;
+            line-height: 1.5;
+            margin-bottom: 18px;
+            font-size: 1rem;
+        }
+
+        .challenge-box {
+            background: #0b192c;
+            padding: 18px;
+            border-radius: 14px;
+            text-align: center;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 11px;
+            margin: 8px 0;
+            background: #1d3557;
+            color: white;
+            border: 2px solid #457b9d;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .option-btn:hover {
+            background: #ffb703;
+            color: #000;
+        }
+
+        .code-input {
+            padding: 10px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            border: 2px solid #ffb703;
+            background: #152a47;
+            color: white;
+            text-align: center;
+            width: 80%;
+            margin-bottom: 10px;
+        }
+
+        .action-submit {
+            background: #2a9d8f;
+            color: white;
+            border: none;
+            padding: 11px 22px;
+            font-size: 1rem;
+            font-weight: 800;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .clicker-btn {
+            font-size: 4rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+
+        .feedback-msg {
+            margin-top: 12px;
+            font-weight: 800;
+            text-align: center;
+            min-height: 24px;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .cal-item {
+            padding: 10px 5px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            background: #0b192c;
+            border: 1px solid #457b9d;
+        }
+
+        .cal-item.done { background: #2a9d8f; border-color: #fff; }
+        .cal-item.curr { background: #e63946; border-color: #ffb703; }
+    </style>
+</head>
+<body>
+
+    <div class="hud-top">
+        <div class="hud-box">
+            <div class="hud-title" id="hud-day">🎄 Giorno 1 Dicembre</div>
+            <div class="hud-sub" id="hud-obj">Frecce/Levetta: Muovi | X: Scatto | Y: Calendario | A: Azione</div>
+        </div>
+        <div class="hud-buttons">
+            <button class="btn-ui" onclick="toggleCalendarView()">📅 [Y] 1-25 Dic</button>
+            <button class="btn-ui" style="background:#1d3557;" onclick="resetGame()">🔄 Reset</button>
+        </div>
+    </div>
+
+    <div id="star-toast">🌟 HAI TROVATO UNA STELLA SEGRETA!</div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="joystick-zone">
+        <div id="joystick-knob"></div>
+    </div>
+
+    <div id="prompt-banner">Premi [A] per iniziare la missione!</div>
+
+    <div class="abxy-pad">
+        <button class="pad-btn" id="btn-Y">Y</button>
+        <button class="pad-btn" id="btn-X">X</button>
+      B
+A
+[B] Chiudi ✕
+Capitolo
+Titolo
+Storia
+
+
+
+[B] Chiudi ✕
+📅 Calendario (1-25 Dic) & Post-Game
+Completa i 25 giorni per sconfiggere Boris e sbloccare la caccia alle 30 Stelle Segrete stile Super Mario Odyssey!
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+function resize() {
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+let completedDays = JSON.parse(localStorage.getItem('gt_map_completed')) || [];
+let collectedStars = JSON.parse(localStorage.getItem('gt_odyssey_stars')) || [];
+let clickerTimer = null;
+let activeClickerBtn = null;
+const WORLD_SIZE = 2000;
+const player = { x: 1000, y: 1150, baseSpeed: 5, dashTimer: 0 };
+const lorenzo = { x: 1000, y: 800, isGood: completedDays.length >= 12 };
+const boris = { x: 1000, y: 260 };
+const missionSpots = [
+{ x: 1000, y: 950, label: "Albero Centrale" },
+{ x: 1300, y: 900, label: "Cassaforte Neve" },
+{ x: 700,  y: 950, label: "Magazzino Regali" },
+{ x: 1350, y: 1250, label: "Fabbrica Giocattoli" },
+{ x: 650,  y: 1300, label: "Recinto Renne" },
+{ x: 1150, y: 1450, label: "Cucina Biscotti" },
+{ x: 850,  y: 1450, label: "Antenna Radio" },
+{ x: 500,  y: 1100, label: "Campo Palle Neve" },
+{ x: 1500, y: 1050, label: "Hangar Slitta" },
+{ x: 800,  y: 750, label: "Muro di Ghiaccio" },
+{ x: 1200, y: 750, label: "Torre Orologio" },
+{ x: 1000, y: 720, label: "Piazza dell'Amicizia" },
+{ x: 1000, y: 600, label: "Allarme Cielo Viola" },
+{ x: 750,  y: 550, label: "Attacco Droni" },
+{ x: 1250, y: 550, label: "Cancello Fortezza" },
+{ x: 650,  y: 420, label: "Labirinto Oscuro" },
+{ x: 1350, y: 420, label: "Aspira-Dolci" },
+{ x: 850,  y: 450, label: "Server di Boris" },
+{ x: 1150, y: 450, label: "Raggio Gelo" },
+{ x: 1000, y: 480, label: "Albero Energetico" },
+{ x: 800,  y: 330, label: "Ponte Sospeso" },
+{ x: 1200, y: 330, label: "Guardie Robot" },
+{ x: 900,  y: 290, label: "Rampa Razzo" },
+{ x: 1100, y: 290, label: "Portone Trono" },
+{ x: 1000, y: 260, label: "SCONTRO CON BORIS!" }
+];
+const secretStars = [
+{ id: 1, x: 250, y: 250, name: "Stella dell'Angolo Nord-Ovest" },
+{ id: 2, x: 1750, y: 250, name: "Stella dell'Angolo Nord-Est" },
+{ id: 3, x: 250, y: 1750, name: "Stella dell'Angolo Sud-Ovest" },
+{ id: 4, x: 1750, y: 1750, name: "Stella dell'Angolo Sud-Est" },
+{ id: 5, x: 1000, y: 180, name: "Stella Dietro il Trono di Boris" },
+{ id: 6, x: 730, y: 200, name: "Stella Torre Sinistra di Boris" },
+{ id: 7, x: 1270, y: 200, name: "Stella Torre Destra di Boris" },
+{ id: 8, x: 400, y: 500, name: "Stella della Foresta Ghiacciata" },
+{ id: 9, x: 1600, y: 500, name: "Stella del Picco Innevato" },
+{ id: 10, x: 1000, y: 1000, name: "Stella del Cuore del Villaggio" },
+{ id: 11, x: 300, y: 900, name: "Stella del Sentiero Ovest" },
+{ id: 12, x: 1700, y: 900, name: "Stella del Sentiero Est" },
+{ id: 13, x: 550, y: 1600, name: "Stella della Valle Nascosta" },
+{ id: 14, x: 1450, y: 1600, name: "Stella del Rifugio Segreto" },
+{ id: 15, x: 1000, y: 1750, name: "Stella del Confine Sud" },
+{ id: 16, x: 480, y: 720, name: "Stella dell'Amicizia di Lorenzo" },
+{ id: 17, x: 1520, y: 720, name: "Stella della Slitta Volante" },
+{ id: 18, x: 880, y: 1250, name: "Stella dei Biscotti Magici" },
+{ id: 19, x: 1120, y: 1250, name: "Stella dei Giocattoli" },
+{ id: 20, x: 600, y: 280, name: "Stella Sospesa nel Vuoto" },
+{ id: 21, x: 1400, y: 280, name: "Stella del Bastione" },
+{ id: 22, x: 200, y: 1300, name: "Stella della Tormenta" },
+{ id: 23, x: 1800, y: 1300, name: "Stella dell'Aurora Boreale" },
+{ id: 24, x: 920, y: 880, name: "Stella dell'Albero Maestro" },
+{ id: 25, x: 1080, y: 880, name: "Stella della Piazza Centrale" },
+{ id: 26, x: 750, y: 1680, name: "Stella della Grotta Gelata" },
+{ id: 27, x: 1250, y: 1680, name: "Stella del Tesoro degli Elfi" },
+{ id: 28, x: 350, y: 380, name: "Stella del Bosco Fitto" },
+{ id: 29, x: 1650, y: 380, name: "Stella della Scogliera" },
+{ id: 30, x: 1000, y: 1400, name: "Stella Suprema di Gaming Trousers" }
+];
+const missions = [
+{ day: 1, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "Allarme al Polo Nord!", story: "È il 1° dicembre! Marcello (Gaming Trousers) scopre che Lorenzo ha staccato le luci dell'albero centrale per rovinare il Natale! Riattiva subito il generatore.", type: "quiz", question: "Enigma di Lorenzo: Più ne togli, più diventa grande. Cos'è?", options: ["Un regalo", "Un buco", "La neve"], answer: 1 },
+{ day: 2, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "La Lista Scomparsa", story: "Lorenzo ha chiuso la lista dei regali in una cassaforte sulla neve!", type: "code", question: "Codice: il giorno di dicembre in cui si festeggia Natale (2 cifre).", answer: "25" },
+{ day: 3, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "Pioggia di Regali!", story: "Lorenzo ha aperto il magazzino e i regali stanno cadendo ovunque!", type: "clicker", question: "Clicca o premi [A] 15 volte in 7 secondi!", emoji: "🎁", targetClicks: 15, timeLimit: 7 },
+{ day: 4, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "La Fabbrica Bloccata", story: "Lorenzo ha bloccato i nastri trasportatori dei giocattoli.", type: "quiz", question: "Di che colori è il classico bastoncino di zucchero?", options: ["Blu e Giallo", "Bianco e Rosso", "Verde e Viola"], answer: 1 },
+{ day: 5, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "Le Renne Smarrite", story: "Lorenzo ha aperto il recinto delle renne!", type: "quiz", question: "Come si chiama la renna dal naso rosso luminoso?", options: ["Rudolph", "Dasher", "Comet"], answer: 0 },
+{ day: 6, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "Biscotti Bruciati", story: "In cucina Lorenzo ha alzato al massimo i forni!", type: "clicker", question: "Clicca o premi [A] 18 volte in 7 secondi!", emoji: "❄️", targetClicks: 18, timeLimit: 7 },
+{ day: 7, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "Il Messaggio Cifrato", story: "Marcello intercetta un messaggio segreto alla radio di Lorenzo.", type: "code", question: "Scrivi al contrario la parola: 'ELATAN'", answer: "NATALE" },
+{ day: 8, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "Trappola di Neve", story: "Gaming Trousers finisce sotto una valanga preparata da Lorenzo!", type: "clicker", question: "Clicca o premi [A] 20 volte in 7 secondi per uscire!", emoji: "⛄", targetClicks: 20, timeLimit: 7 },
+{ day: 9, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "La Slitta Sabotata", story: "Lorenzo ha tolto i campanelli magici dalla slitta!", type: "quiz", question: "Completa la canzone: 'Jingle bells, jingle all the...'", options: ["night", "way", "snow"], answer: 1 },
+{ day: 10, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "Muro di Ghiaccio", story: "Lorenzo ha alzato un muro ghiacciato davanti alla torre.", type: "quiz", question: "Cosa si mette in cima all'albero di Natale?", options: ["Una zucca", "Una stella cometa", "Un cappello"], answer: 1 },
+{ day: 11, chapter: "Atto I: I Sabotaggi di Lorenzo", title: "In Cima alla Torre", story: "Marcello raggiunge Lorenzo! Lorenzo confessa di sentirsi solo e dimenticato.", type: "code", question: "Ferma l'orologio sulla mezzanotte (scrivi 00:00)", answer: "00:00" },
+{ day: 12, chapter: "Atto II: Il Discorso di Marcello", title: "Lorenzo Torna Buono!", story: "Marcello (Gaming Trousers) fa un discorso sincero a Lorenzo: 'Il Natale è amicizia e stare insieme, tu fai parte della nostra squadra!'. Lorenzo si commuove, chiede scusa e diventa BUONO!", type: "quiz", question: "Cosa dice Gaming Trousers per accogliere Lorenzo?", options: ["'Ormai è tardi'", "'Benvenuto in squadra, salviamo il Natale!'", "'Vai via'"], answer: 1 },
+{ day: 13, chapter: "Atto III: L'Arrivo di Boris", title: "Arriva il Terribile Boris!", story: "Dal cielo oscuro scende BORIS (capelli viola, pelle pallida e sorriso spaventoso)! Ruba la Stella Polare e sfida Marcello e Lorenzo!", type: "quiz", question: "Ora Marcello e Lorenzo sono alleati! Chi è il nuovo nemico?", options: ["Il Grinch", "Boris", "Un elfo"], answer: 1 },
+{ day: 14, chapter: "Atto III: L'Arrivo di Boris", title: "I Droni di Boris", story: "Boris manda i suoi droni robotici contro il villaggio!", type: "clicker", question: "Clicca o premi [A] 22 volte in 7 secondi per abbattere i droni!", emoji: "🎯", targetClicks: 22, timeLimit: 7 },
+{ day: 15, chapter: "Atto III: L'Arrivo di Boris", title: "La Fortezza di Boris", story: "Marcello e Lorenzo arrivano al cancello della fortezza di Boris.", type: "code", question: "Quante lettere ha il nome BORIS?", answer: "5" },
+{ day: 16, chapter: "Atto III: L'Arrivo di Boris", title: "Il Labirinto Oscuro", story: "Boris ha spento tutte le luci nella fortezza.", type: "quiz", question: "Quale pianta natalizia porta fortuna?", options: ["Il cactus", "Il vischio", "Il girasole"], answer: 1 },
+{ day: 17, chapter: "Atto III: L'Arrivo di Boris", title: "L'Aspira-Dolci di Boris", story: "Boris sta risucchiando tutti i dolci del Natale!", type: "clicker", question: "Clicca o premi [A] 24 volte in 7 secondi!", emoji: "🍬", targetClicks: 24, timeLimit: 7 },
+{ day: 18, chapter: "Atto III: L'Arrivo di Boris", title: "Il Computer di Boris", story: "Lorenzo trova il PC centrale di Boris: serve il nome dell'eroe!", type: "code", question: "Scrivi il nome da creator di Marcello: GAMING TROUSERS", answer: "GAMING TROUSERS" },
+{ day: 19, chapter: "Atto III: L'Arrivo di Boris", title: "Il Raggio Congelante", story: "Boris lancia un incantesimo di gelo contro Lorenzo!", type: "quiz", question: "Quale bevanda calda si beve a Natale?", options: ["Cioccolata calda", "Acqua ghiacciata", "Succo di limone"], answer: 0 },
+{ day: 20, chapter: "Atto III: L'Arrivo di Boris", title: "Albero Energetico", story: "Caricate l'energia natalizia prima della salita finale!", type: "clicker", question: "Clicca o premi [A] 25 volte in 7 secondi!", emoji: "🎄", targetClicks: 25, timeLimit: 7 },
+{ day: 21, chapter: "Atto III: L'Arrivo di Boris", title: "Il Ponte Sospeso", story: "Boris ha tagliato le corde del ponte verso il trono!", type: "quiz", question: "Quanti giorni ha questo Calendario dell'Avvento?", options: ["24", "25", "30"], answer: 1 },
+{ day: 22, chapter: "Atto III: L'Arrivo di Boris", title: "Le Guardie Robot", story: "Lorenzo distrae i robot di Boris mentre Marcello disattiva i sistemi.", type: "code", question: "Scrivi il codice di blocco: STOPBORIS", answer: "STOPBORIS" },
+{ day: 23, chapter: "Atto III: L'Arrivo di Boris", title: "Il Razzo di Boris", story: "Boris sta per spedire i regali nello spazio!", type: "clicker", question: "Clicca o premi [A] 28 volte in 8 secondi!", emoji: "⭐", targetClicks: 28, timeLimit: 8 },
+{ day: 24, chapter: "Atto IV: La Vigilia", title: "Alle Porte del Trono", story: "È il 24 dicembre! Marcello e Lorenzo sono pronti per lo scontro finale.", type: "quiz", question: "Qual è la vera forza di Gaming Trousers e Lorenzo?", options: ["Amicizia e squadra", "I robot", "La paura"], answer: 0 },
+{ day: 25, chapter: "FINALE EPICO: 25 DICEMBRE", title: "Sconfiggi Boris e Salva il Natale!", story: "25 DICEMBRE! Boris stringe la Stella Polare! Lorenzo crea un diversivo e Gaming Trousers sferra il colpo finale per salvare il Natale! (Sblocca il Post-Game delle 30 Stelle Segrete!)", type: "clicker", question: "BATTAGLIA FINALE! Clicca o premi [A] 30 volte in 9 secondi per battere Boris!", emoji: "🌟", targetClicks: 30, timeLimit: 9 }
+];
+const trees = [];
+for (let i = 0; i < 65; i++) {
+let tx = Math.random() * 1800 + 100;
+let ty = Math.random() * 1800 + 100;
+if (Math.hypot(tx - 1000, ty - 1150) > 120 && Math.hypot(tx - 1000, ty - 260) > 150) {
+trees.push({ x: tx, y: ty });
+}
+}
+function isStoryCompleted() {
+return completedDays.length >= 25;
+}
+function getActiveDay() {
+return Math.min(completedDays.length + 1, 25);
+}
+function isAnyModalOpen() {
+return document.getElementById('mission-modal').style.display === 'flex' ||
+document.getElementById('calendar-modal').style.display === 'flex';
+}
+function pressButtonA() {
+flashButton('btn-A');
+const missionOpen = document.getElementById('mission-modal').style.display === 'flex';
+if (missionOpen) {
+if (activeClickerBtn && !activeClickerBtn.disabled) {
+activeClickerBtn.click();
+}
+return;
+}
+if (!isAnyModalOpen() && !isStoryCompleted()) {
+const activeDay = getActiveDay();
+const spot = missionSpots[activeDay - 1];
+const dist = Math.hypot(player.x - spot.x, player.y - spot.y);
+if (dist < 85) {
+openMissionModal(missions[activeDay - 1]);
+}
+}
+}
+function pressButtonB() {
+flashButton('btn-B');
+if (document.getElementById('mission-modal').style.display === 'flex') {
+closeModal();
+} else if (document.getElementById('calendar-modal').style.display === 'flex') {
+closeCalendarView();
+}
+}
+function pressButtonX() {
+flashButton('btn-X');
+if (!isAnyModalOpen()) {
+player.dashTimer = 18;
+}
+}
+function pressButtonY() {
+flashButton('btn-Y');
+if (document.getElementById('mission-modal').style.display !== 'flex') {
+toggleCalendarView();
+}
+}
+function flashButton(id) {
+const el = document.getElementById(id);
+if (!el) return;
+el.classList.add('pressed');
+setTimeout(() => el.classList.remove('pressed'), 120);
+}
+document.getElementById('btn-A').addEventListener('pointerdown', e => { e.preventDefault(); pressButtonA(); });
+document.getElementById('btn-B').addEventListener('pointerdown', e => { e.preventDefault(); pressButtonB(); });
+document.getElementById('btn-X').addEventListener('pointerdown', e => { e.preventDefault(); pressButtonX(); });
+document.getElementById('btn-Y').addEventListener('pointerdown', e => { e.preventDefault(); pressButtonY(); });
+const arrowKeys = {};
+window.addEventListener('keydown', e => {
+if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+if (e.key === 'Enter') {
+const submitBtn = document.querySelector('.action-submit');
+if (submitBtn) submitBtn.click();
+}
+return;
+}
+const k = e.key.toLowerCase();
+if (k.startsWith('arrow')) {
+arrowKeys[k] = true;
+} else if (k === 'a') {
+pressButtonA();
+} else if (k === 'b') {
+pressButtonB();
+} else if (k === 'x') {
+pressButtonX();
+} else if (k === 'y') {
+pressButtonY();
+}
+});
+window.addEventListener('keyup', e => {
+const k = e.key.toLowerCase();
+if (k.startsWith('arrow')) {
+arrowKeys[k] = false;
+}
+});
+let joyX = 0, joyY = 0, joyActive = false;
+const joyZone = document.getElementById('joystick-zone');
+const joyKnob = document.getElementById('joystick-knob');
+function handleJoy(clientX, clientY) {
+const rect = joyZone.getBoundingClientRect();
+const centerX = rect.left + rect.width / 2;
+const centerY = rect.top + rect.height / 2;
+let dx = clientX - centerX;
+let dy = clientY - centerY;
+const dist = Math.hypot(dx, dy);
+const maxDist = 40;
+if (dist > maxDist) {
+dx = (dx / dist) * maxDist;
+dy = (dy / dist) * maxDist;
+}
+joyKnob.style.transform = translate(${dx}px, ${dy}px);
+joyX = dx / maxDist;
+joyY = dy / maxDist;
+}
+joyZone.addEventListener('pointerdown', e => {
+joyActive = true;
+joyZone.setPointerCapture(e.pointerId);
+handleJoy(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointermove', e => {
+if (joyActive) handleJoy(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointerup', () => {
+joyActive = false;
+joyX = 0; joyY = 0;
+joyKnob.style.transform = translate(0px, 0px);
+});
+function drawGamingTrousers(x, y) {
+const hasGoldOutfit = collectedStars.length >= 30;
+if (player.dashTimer > 0) {
+ctx.fillStyle = "rgba(33, 158, 188, 0.35)";
+ctx.beginPath(); ctx.arc(x, y, 36, 0, Math.PI * 2); ctx.fill();
+}
+if (hasGoldOutfit) {
+ctx.fillStyle = "rgba(255, 183, 3, 0.3)";
+ctx.beginPath(); ctx.arc(x, y, 40, 0, Math.PI * 2); ctx.fill();
+}
+ctx.fillStyle = "rgba(0,0,0,0.2)";
+ctx.beginPath(); ctx.ellipse(x, y + 26, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = hasGoldOutfit ? "#ffb703" : "#1d3557";
+ctx.fillRect(x - 12, y + 6, 10, 18);
+ctx.fillRect(x + 2, y + 6, 10, 18);
+ctx.fillStyle = hasGoldOutfit ? "#fb8500" : "#e63946";
+ctx.fillRect(x - 14, y - 14, 28, 22);
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(x - 14, y - 4, 28, 4);
+ctx.fillStyle = "#ffcdb2";
+ctx.fillRect(x - 11, y - 34, 22, 20);
+ctx.fillStyle = hasGoldOutfit ? "#ffb703" : "#e63946";
+ctx.beginPath();
+ctx.moveTo(x - 13, y - 34);
+ctx.lineTo(x + 13, y - 34);
+ctx.lineTo(x + 4, y - 50);
+ctx.fill();
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(x - 14, y - 37, 28, 5);
+ctx.beginPath(); ctx.arc(x + 5, y - 50, 4, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#000";
+ctx.fillRect(x - 6, y - 27, 3, 4);
+ctx.fillRect(x + 3, y - 27, 3, 4);
+ctx.beginPath(); ctx.arc(x, y - 20, 5, 0, Math.PI); ctx.stroke();
+ctx.font = "bold 13px Fredoka, sans-serif";
+ctx.textAlign = "center";
+ctx.fillStyle = hasGoldOutfit ? "#d97706" : "#0b192c";
+ctx.fillText(hasGoldOutfit ? "👑 Super Gaming Trousers" : "Gaming Trousers", x, y - 56);
+}
+function drawLorenzo(x, y, isGood) {
+ctx.fillStyle = "rgba(0,0,0,0.2)";
+ctx.beginPath(); ctx.ellipse(x, y + 26, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#2b2d42";
+ctx.fillRect(x - 12, y + 6, 10, 18);
+ctx.fillRect(x + 2, y + 6, 10, 18);
+ctx.fillStyle = isGood ? "#2a9d8f" : "#4a4e69";
+ctx.fillRect(x - 14, y - 14, 28, 22);
+ctx.fillStyle = "#ffcdb2";
+ctx.fillRect(x - 11, y - 34, 22, 20);
+ctx.fillStyle = "#582f0e";
+ctx.fillRect(x - 12, y - 38, 24, 7);
+ctx.fillStyle = "#000";
+ctx.fillRect(x - 6, y - 27, 3, 4);
+ctx.fillRect(x + 3, y - 27, 3, 4);
+if (isGood) {
+ctx.beginPath(); ctx.arc(x, y - 20, 5, 0, Math.PI); ctx.stroke();
+} else {
+ctx.beginPath();
+ctx.moveTo(x - 8, y - 30); ctx.lineTo(x - 2, y - 27);
+ctx.moveTo(x + 8, y - 30); ctx.lineTo(x + 2, y - 27);
+ctx.stroke();
+}
+ctx.font = "bold 13px Fredoka, sans-serif";
+ctx.textAlign = "center";
+ctx.fillStyle = isGood ? "#1d6f65" : "#9b2226";
+ctx.fillText(isGood ? "Lorenzo (Amico)" : "Lorenzo", x, y - 44);
+}
+function drawBoris(x, y) {
+if (isStoryCompleted()) return;
+ctx.fillStyle = "rgba(114, 9, 183, 0.25)";
+ctx.beginPath(); ctx.arc(x, y, 42, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#10002b";
+ctx.fillRect(x - 14, y + 8, 12, 20);
+ctx.fillRect(x + 2, y + 8, 12, 20);
+ctx.fillStyle = "#240046";
+ctx.fillRect(x - 16, y - 16, 32, 26);
+ctx.fillStyle = "#5a189a";
+ctx.fillRect(x - 12, y - 16, 24, 6);
+ctx.fillStyle = "#f8f9fa";
+ctx.fillRect(x - 13, y - 38, 26, 22);
+ctx.strokeStyle = "#ced4da";
+ctx.strokeRect(x - 13, y - 38, 26, 22);
+ctx.fillStyle = "#7b2cbf";
+ctx.fillRect(x - 15, y - 44, 30, 9);
+ctx.fillRect(x - 16, y - 38, 4, 14);
+ctx.fillRect(x + 12, y - 38, 4, 14);
+ctx.beginPath(); ctx.arc(x, y - 47, 7, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#000000";
+ctx.beginPath(); ctx.arc(x - 6, y - 29, 3, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath(); ctx.arc(x + 6, y - 29, 3, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = "#000000";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.arc(x, y - 23, 8, 0.1 * Math.PI, 0.9 * Math.PI);
+ctx.stroke();
+ctx.font = "bold 15px Fredoka, sans-serif";
+ctx.textAlign = "center";
+ctx.fillStyle = "#5a189a";
+ctx.fillText("😈 BORIS", x, y - 58);
+}
+function drawTree(x, y) {
+ctx.fillStyle = "#582f0e";
+ctx.fillRect(x - 5, y + 10, 10, 15);
+ctx.fillStyle = "#2d6a4f";
+ctx.beginPath(); ctx.moveTo(x - 22, y + 12); ctx.lineTo(x + 22, y + 12); ctx.lineTo(x, y - 25); ctx.fill();
+ctx.fillStyle = "#40916c";
+ctx.beginPath(); ctx.moveTo(x - 17, y - 4); ctx.lineTo(x + 17, y - 4); ctx.lineTo(x, y - 36); ctx.fill();
+ctx.fillStyle = "#ffffff";
+ctx.beginPath(); ctx.moveTo(x - 7, y - 22); ctx.lineTo(x + 7, y - 22); ctx.lineTo(x, y - 36); ctx.fill();
+}
+function drawSecretStar(star) {
+const floatY = star.y + Math.sin(Date.now() / 220 + star.id) * 6;
+ctx.fillStyle = "rgba(255, 183, 3, 0.35)";
+ctx.beginPath(); ctx.arc(star.x, floatY, 24, 0, Math.PI * 2); ctx.fill();
+ctx.font = "28px sans-serif";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText("🌟", star.x, floatY);
+}
+function showStarToast(text) {
+const toast = document.getElementById('star-toast');
+toast.textContent = text;
+toast.style.display = 'block';
+setTimeout(() => { toast.style.display = 'none'; }, 2800);
+}
+function update() {
+if (isAnyModalOpen()) return;
+let vx = 0, vy = 0;
+if (arrowKeys['arrowup']) vy -= 1;
+if (arrowKeys['arrowdown']) vy += 1;
+if (arrowKeys['arrowleft']) vx -= 1;
+if (arrowKeys['arrowright']) vx += 1;
+if (joyActive) {
+vx = joyX;
+vy = joyY;
+} else if (vx !== 0 && vy !== 0) {
+const len = Math.hypot(vx, vy);
+vx /= len; vy /= len;
+}
+let currentSpeed = player.baseSpeed;
+if (player.dashTimer > 0) {
+currentSpeed = 11;
+player.dashTimer--;
+}
+player.x = Math.max(40, Math.min(WORLD_SIZE - 40, player.x + vx * currentSpeed));
+player.y = Math.max(40, Math.min(WORLD_SIZE - 40, player.y + vy * currentSpeed));
+const activeDay = getActiveDay();
+const spot = missionSpots[activeDay - 1];
+if (completedDays.length >= 12) {
+lorenzo.isGood = true;
+const distToPlayer = Math.hypot(player.x - lorenzo.x, player.y - lorenzo.y);
+if (distToPlayer > 55) {
+lorenzo.x += (player.x - lorenzo.x) * 0.05;
+lorenzo.y += (player.y - lorenzo.y) * 0.05;
+}
+} else {
+lorenzo.isGood = false;
+lorenzo.x += (spot.x - lorenzo.x) * 0.05;
+lorenzo.y += ((spot.y - 35) - lorenzo.y) * 0.05;
+}
+const banner = document.getElementById('prompt-banner');
+if (!isStoryCompleted()) {
+const distToMission = Math.hypot(player.x - spot.x, player.y - spot.y);
+if (distToMission < 85) {
+banner.style.display = 'block';
+banner.textContent = Premi [A] per Giorno ${activeDay}: ${spot.label}!;
+} else {
+banner.style.display = 'none';
+}
+document.getElementById('hud-day').textContent = 🎄 Giorno ${activeDay} Dicembre (${completedDays.length}/25);
+document.getElementById('hud-obj').textContent = Obiettivo: ${spot.label} | [A] Azione [X] Scatto [Y] Cal;
+} else {
+banner.style.display = 'none';
+secretStars.forEach(star => {
+if (!collectedStars.includes(star.id)) {
+const dist = Math.hypot(player.x - star.x, player.y - star.y);
+if (dist < 42) {
+collectedStars.push(star.id);
+localStorage.setItem('gt_odyssey_stars', JSON.stringify(collectedStars));
+if (collectedStars.length === 30) {
+showStarToast("👑 30/30 STELLE! SBLOCCATO COSTUME DORATO SUPREMO!");
+} else {
+showStarToast(🌟 ${star.name} (${collectedStars.length}/30));
+}
+}
+}
+});
+document.getElementById('hud-day').textContent = 🌟 POST-GAME: Stelle Segrete ${collectedStars.length} / 30;
+document.getElementById('hud-obj').textContent = collectedStars.length >= 30
+? "🏆 Hai completato il 100% del gioco come un vero Pro!"
+: "Esplora tutta la mappa con Lorenzo e raccogli le 30 Stelle Segrete!";
+}
+}
+function draw() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+const camX = player.x - canvas.width / 2;
+const camY = player.y - canvas.height / 2;
+ctx.save();
+ctx.translate(-camX, -camY);
+ctx.fillStyle = "#edf6f9";
+ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+ctx.strokeStyle = "#d8e2dc";
+ctx.lineWidth = 2;
+for (let x = 0; x <= WORLD_SIZE; x += 100) {
+ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_SIZE); ctx.stroke();
+}
+for (let y = 0; y <= WORLD_SIZE; y += 100) {
+ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_SIZE, y); ctx.stroke();
+}
+ctx.strokeStyle = isStoryCompleted() ? "#2a9d8f" : "#e63946";
+ctx.lineWidth = 10;
+ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+ctx.fillStyle = isStoryCompleted() ? "rgba(42, 157, 143, 0.15)" : "rgba(90, 24, 154, 0.15)";
+ctx.fillRect(700, 150, 600, 220);
+ctx.strokeStyle = isStoryCompleted() ? "#2a9d8f" : "#7b2cbf";
+ctx.lineWidth = 4;
+ctx.strokeRect(700, 150, 600, 220);
+ctx.font = "bold 18px Fredoka, sans-serif";
+ctx.fillStyle = isStoryCompleted() ? "#1d6f65" : "#5a189a";
+ctx.textAlign = "center";
+ctx.fillText(isStoryCompleted() ? "🎄 CASTELLO DI NATALE LIBERATO" : "🏰 FORTEZZA OSCURA DI BORIS", 1000, 180);
+if (!isStoryCompleted()) {
+const activeDay = getActiveDay();
+const spot = missionSpots[activeDay - 1];
+ctx.fillStyle = "rgba(255, 183, 3, 0.35)";
+ctx.beginPath();
+ctx.arc(spot.x, spot.y, 45 + Math.sin(Date.now() / 200) * 6, 0, Math.PI * 2);
+ctx.fill();
+ctx.strokeStyle = "#e63946";
+ctx.lineWidth = 3;
+ctx.stroke();
+ctx.fillStyle = "#0b192c";
+ctx.font = "bold 14px Nunito, sans-serif";
+ctx.fillText(🎯 Giorno ${activeDay}: ${spot.label}, spot.x, spot.y + 62);
+} else {
+secretStars.forEach(star => {
+if (!collectedStars.includes(star.id)) {
+drawSecretStar(star);
+}
+});
+}
+trees.forEach(t => drawTree(t.x, t.y));
+drawBoris(boris.x, boris.y);
+drawLorenzo(lorenzo.x, lorenzo.y, lorenzo.isGood);
+drawGamingTrousers(player.x, player.y);
+let targetPoint = null;
+if (!isStoryCompleted()) {
+targetPoint = missionSpots[getActiveDay() - 1];
+} else if (collectedStars.length < 30) {
+let minDist = Infinity;
+secretStars.forEach(s => {
+if (!collectedStars.includes(s.id)) {
+const d = Math.hypot(s.x - player.x, s.y - player.y);
+if (d < minDist) {
+minDist = d;
+targetPoint = s;
+}
+}
+});
+}
+if (targetPoint) {
+const angle = Math.atan2(targetPoint.y - player.y, targetPoint.x - player.x);
+const arrowDist = 65;
+const ax = player.x + Math.cos(angle) * arrowDist;
+const ay = player.y + Math.sin(angle) * arrowDist;
+ctx.save();
+ctx.translate(ax, ay);
+ctx.rotate(angle);
+ctx.fillStyle = isStoryCompleted() ? "#2a9d8f" : "#ffb703";
+ctx.strokeStyle = isStoryCompleted() ? "#ffb703" : "#e63946";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(18, 0);
+ctx.lineTo(-10, -12);
+ctx.lineTo(-5, 0);
+ctx.lineTo(-10, 12);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+ctx.restore();
+}
+ctx.restore();
+}
+function gameLoop() {
+update();
+draw();
+requestAnimationFrame(gameLoop);
+}
+function openMissionModal(mission) {
+clearInterval(clickerTimer);
+activeClickerBtn = null;
+document.getElementById('m-chapter').textContent = mission.chapter;
+document.getElementById('m-title').textContent = ${mission.day} Dicembre: ${mission.title};
+document.getElementById('m-story').textContent = mission.story;
+document.getElementById('m-feedback').textContent = '';
+const area = document.getElementById('m-challenge');
+area.innerHTML = <div style="font-weight:bold; margin-bottom:12px; color:#a8dadc;">${mission.question}</div>;
+if (mission.type === 'quiz') {
+mission.options.forEach((opt, idx) => {
+const btn = document.createElement('button');
+btn.className = 'option-btn';
+btn.textContent = opt;
+btn.onclick = () => {
+if (idx === mission.answer) winMission(mission.day);
+else showFeedback("❌ Sbagliato! Riprova!", "#e63946");
+};
+area.appendChild(btn);
+});
+} else if (mission.type === 'code') {
+const input = document.createElement('input');
+input.type = 'text';
+input.className = 'code-input';
+input.placeholder = 'Scrivi qui e premi Invio...';
+const btn = document.createElement('button');
+btn.className = 'action-submit';
+btn.textContent = 'Conferma';
+btn.onclick = () => {
+if (input.value.trim().toUpperCase() === mission.answer.toUpperCase()) winMission(mission.day);
+else showFeedback("❌ Codice errato!", "#e63946");
+};
+area.appendChild(input);
+area.appendChild(document.createElement('br'));
+area.appendChild(btn);
+setTimeout(() => input.focus(), 100);
+} else if (mission.type === 'clicker') {
+let clicks = 0, timeLeft = mission.timeLimit, started = false;
+const info = document.createElement('div');
+info.style.fontWeight = 'bold';
+info.textContent = Clic/Tasto [A]: 0 / ${mission.targetClicks} | Tempo: ${timeLeft}s;
+const target = document.createElement('button');
+target.className = 'clicker-btn';
+target.textContent = mission.emoji;
+activeClickerBtn = target;
+target.onclick = () => {
+if (!started) {
+started = true;
+clickerTimer = setInterval(() => {
+timeLeft--;
+info.textContent = Clic/Tasto [A]: ${clicks} / ${mission.targetClicks} | Tempo: ${timeLeft}s;
+if (timeLeft <= 0) {
+clearInterval(clickerTimer);
+if (clicks < mission.targetClicks) {
+target.disabled = true;
+showFeedback("⏰ Tempo scaduto! Riprova!", "#e63946");
+setTimeout(() => openMissionModal(mission), 1200);
+}
+}
+}, 1000);
+}
+if (timeLeft > 0) {
+clicks++;
+info.textContent = Clic/Tasto [A]: ${clicks} / ${mission.targetClicks} | Tempo: ${timeLeft}s;
+if (clicks >= mission.targetClicks) {
+clearInterval(clickerTimer);
+target.disabled = true;
+winMission(mission.day);
+}
+}
+};
+area.appendChild(info);
+area.appendChild(target);
+}
+document.getElementById('mission-modal').style.display = 'flex';
+}
+function winMission(day) {
+activeClickerBtn = null;
+if (!completedDays.includes(day)) {
+completedDays.push(day);
+localStorage.setItem('gt_map_completed', JSON.stringify(completedDays));
+}
+if (day === 12) {
+showFeedback("🤝 LORENZO È DIVENTATO BUONO! Ora ti seguirà sulla mappa per fermare Boris!", "#ffb703");
+} else if (day === 25) {
+showFeedback("🎉 BORIS SCONFITTO! HAI SBLOCCATO IL POST-GAME: RACCOGLI LE 30 STELLE SEGRETE SULLA MAPPA! 🌟", "#ffb703");
+} else {
+showFeedback(✅ Giorno ${day} completato! Segui la freccia dorata per la prossima tappa!, "#2a9d8f");
+}
+setTimeout(() => closeModal(), 2200);
+}
+function showFeedback(msg, color) {
+const fb = document.getElementById('m-feedback');
+fb.style.color = color;
+fb.textContent = msg;
+}
+function closeModal() {
+clearInterval(clickerTimer);
+activeClickerBtn = null;
+document.getElementById('mission-modal').style.display = 'none';
+}
+function toggleCalendarView() {
+const modal = document.getElementById('calendar-modal');
+if (modal.style.display === 'flex') {
+closeCalendarView();
+return;
+}
+const grid = document.getElementById('cal-grid-list');
+grid.innerHTML = '';
+const active = getActiveDay();
+if (isStoryCompleted()) {
+document.getElementById('cal-desc').innerHTML = 🏆 <strong>Storia Principale Completata!</strong><br>🌟 <strong>Stelle Segrete Post-Game raccolte: ${collectedStars.length} / 30</strong> (Raccoglile tutte per sbloccare il Costume Dorato!);
+}
+for (let d = 1; d <= 25; d++) {
+const div = document.createElement('div');
+div.className = 'cal-item';
+if (completedDays.includes(d)) {
+div.classList.add('done');
+div.textContent = ${d} ✅;
+} else if (d === active) {
+div.classList.add('curr');
+div.textContent = ${d} 🎯;
+} else {
+div.textContent = ${d} 🔒;
+}
+grid.appendChild(div);
+}
+modal.style.display = 'flex';
+}
+function closeCalendarView() {
+document.getElementById('calendar-modal').style.display = 'none';
+}
+function resetGame() {
+if (confirm("Vuoi cancellare tutti i progressi (storia e stelle segrete) e ricominciare dal 1° dicembre?")) {
+completedDays = [];
+collectedStars = [];
+localStorage.setItem('gt_map_completed', JSON.stringify(completedDays));
+localStorage.setItem('gt_odyssey_stars', JSON.stringify(collectedStars));
+player.x = 1000; player.y = 1150;
+}
+}
+gameLoop();
