@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>L'Avventura di Natale di Gaming Trousers</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+:root{--gold:#ffd76a;--panel:rgba(10,24,43,.94);--line:rgba(255,255,255,.2)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071729;color:#fff;font-family:Nunito,system-ui,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh;background:#102d3a}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:3}
+.pill{background:rgba(5,18,33,.82);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:900;text-shadow:0 2px 3px #000;box-shadow:0 4px 14px #0005}
+#objective{max-width:48%;text-align:center;color:#ffe9a8}
+#controls{position:fixed;inset:auto 0 14px 0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;z-index:4;pointer-events:none}
+#stick{width:142px;height:142px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff66;position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:58px;height:58px;left:40px;top:40px;border-radius:50%;background:#ffffffa8;border:2px solid white;box-shadow:0 3px 8px #0006}
+#buttons{display:grid;grid-template-columns:repeat(2,58px);gap:9px;pointer-events:auto}
+.pad{width:58px;height:58px;border:2px solid #ffffffa8;border-radius:50%;font-weight:900;font-size:20px;color:#fff;background:#174e83;box-shadow:0 4px 0 #092b4d}
+#btn-A{background:#198c61}#btn-B{background:#a53e50}#btn-X{background:#a36a18}#btn-Y{background:#6751a4}
+#hint{position:fixed;bottom:170px;left:50%;transform:translateX(-50%);background:#071729d9;border:1px solid #ffffff55;border-radius:12px;padding:8px 13px;font-weight:900;z-index:3;text-align:center;max-width:90%;pointer-events:none}
+.overlay{display:none;position:fixed;inset:0;background:#0009;z-index:10;align-items:center;justify-content:center;padding:16px}
+.panel{width:min(560px,96vw);max-height:85vh;overflow:auto;background:var(--panel);border:2px solid #f4d27a;border-radius:20px;padding:20px;box-shadow:0 12px 40px #000b}
+.panel h2{margin:0 0 8px;color:var(--gold)}
+.panel p{line-height:1.5}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.action{border:0;border-radius:12px;padding:11px 16px;font:900 15px Nunito;cursor:pointer;background:#e8b94f;color:#172235}
+.action.secondary{background:#36536e;color:white}
+#calendarGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:14px}
+.day{min-height:48px;border-radius:10px;border:1px solid #ffffff40;background:#18364e;color:white;font-weight:900}
+.day.done{background:#176d52}.day.locked{opacity:.42}
+#toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:20;background:#102b42;border:1px solid var(--gold);padding:10px 16px;border-radius:12px;display:none;font-weight:900;text-align:center;max-width:90%}
+@media(max-width:600px){#objective{max-width:44%;font-size:12px}.pill{font-size:12px;padding:7px 9px}#stick{width:124px;height:124px}#nub{left:33px;top:33px}.pad{width:52px;height:52px}#buttons{grid-template-columns:repeat(2,52px)}#hint{bottom:150px;font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="pill">🎄 GAMING TROUSERS</div>
+ <div class="pill" id="objective">Missione: esplora il villaggio</div>
+ <div class="pill" id="progress">⭐ 0/25 · ✨ 0/30</div>
+</div>
+<div id="hint">Avvicinati a un personaggio o a un luogo e premi A</div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <div id="buttons">
+  <button class="pad" id="btn-Y">Y</button>
+  <button class="pad" id="btn-X">X</button>
+  <button class="pad" id="btn-B">B</button>
+  <button class="pad" id="btn-A">A</button>
+ </div>
+</div>
+<div id="toast"></div>
+<div class="overlay" id="missionOverlay"><div class="panel">
+ <h2 id="missionTitle">Missione</h2><p id="missionText"></p><p id="missionExtra"></p>
+ <div class="actions"><button class="action" id="completeBtn">Completa missione</button><button class="action secondary" id="closeMission">Chiudi</button></div>
+</div></div>
+<div class="overlay" id="calendarOverlay"><div class="panel">
+ <h2>📅 Calendario dell'Avvento</h2>
+ <p>Completa le 25 missioni per affrontare Boris il 25 dicembre. Dopo la vittoria potrai cercare 30 Stelle Segrete!</p>
+ <div id="calendarGrid"></div>
+ <p id="calendarStatus"></p>
+ <div class="actions"><button class="action secondary" id="closeCalendar">Chiudi</button></div>
+</div></div>
+<div class="overlay" id="endingOverlay"><div class="panel">
+ <h2>🏆 Il Natale è salvo!</h2><p>Hai fermato Boris e riportato la serenità al villaggio. La caccia alle 30 Stelle Segrete è iniziata: esplora tutta la mappa!</p>
+ <p id="starStatus"></p><div class="actions"><button class="action" id="continueGame">Continua a esplorare</button></div>
+</div></div>
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const WORLD=2000;
+const missions=[
+["Albero Centrale","Accendi le luci dell'albero centrale e restituisci al villaggio il suo splendore."],
+["Cassaforte Neve","Risolvi il piccolo enigma della cassaforte e recupera la chiave dei regali."],
+["Magazzino Regali","Riordina i pacchi e prepara le consegne natalizie."],
+["Fabbrica Giocattoli","Aiuta gli elfi a rimettere in funzione la fabbrica."],
+["Recinto Renne","Trova le renne e riportale al recinto."],
+["Cucina Biscotti","Prepara una scorta di biscotti per gli aiutanti di Babbo Natale."],
+["Antenna Radio","Ripara l'antenna per inviare un messaggio di soccorso."],
+["Campo Palle Neve","Supera la prova di precisione con le palle di neve."],
+["Hangar Slitta","Controlla la slitta e sistema i preparativi per il viaggio."],
+["Muro di Ghiaccio","Trova un passaggio sicuro attraverso il muro ghiacciato."],
+["Torre Orologio","Riattiva l'orologio che scandisce il conto alla rovescia."],
+["Piazza dell'Amicizia","Parla con Lorenzo: è il momento di scegliere da che parte stare."],
+["Allarme Cielo Viola","Disattiva l'allarme lanciato dalle forze di Boris."],
+["Attacco Droni","Metti in fuga i droni e proteggi il villaggio."],
+["Cancello Fortezza","Trova il modo di aprire il cancello della fortezza."],
+["Labirinto Oscuro","Attraversa il labirinto e raggiungi l'uscita."],
+["Aspira-Dolci","Recupera i dolci rubati dal macchinario."],
+["Server di Boris","Spegni il server che controlla i sistemi della fortezza."],
+["Raggio Gelo","Disattiva il raggio che minaccia di congelare la piazza."],
+["Albero Energetico","Ricarica l'albero energetico con le stelle raccolte."],
+["Ponte Sospeso","Attraversa il ponte e raggiungi il settore finale."],
+["Archivio Segreto","Trova gli indizi nascosti nell'archivio."],
+["Sala dei Cristalli","Raccogli l'energia necessaria per la sfida finale."],
+["Portale di Boris","Apri il portale che conduce alla sala del boss."],
+["Battaglia finale","Affronta Boris e salva il Natale!"]
+];
+const spots=[
+[1000,950],[1300,900],[700,950],[1350,1250],[650,1300],[1150,1450],[850,1450],[500,1100],[1500,1050],[800,750],
+[1200,750],[1000,720],[1000,600],[750,550],[1250,550],[650,420],[1350,420],[850,450],[1150,450],[1000,480],
+[800,330],[1200,330],[650,250],[1350,250],[1000,180]
+];
+let completed=loadArray('gt_map_completed').filter(n=>Number.isInteger(n)&&n>=1&&n<=25);
+let stars=loadArray('gt_odyssey_stars').filter(n=>Number.isInteger(n)&&n>=0&&n<30);
+let player={x:1000,y:1150,speed:4.2,dash:0},camera={x:0,y:0};
+let keys={},joy={x:0,y:0},nearby=-1,activeMission=0,gameWon=localStorage.getItem('gt_boris_defeated')==='yes';
+let last=0,toastTimer=0;
+function loadArray(k){try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch{return[]}}
+function save(){localStorage.setItem('gt_map_completed',JSON.stringify(completed));localStorage.setItem('gt_odyssey_stars',JSON.stringify(stars))}
+function resize(){const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+function showToast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',2300)}
+function updateHUD(){document.getElementById('progress').textContent=`⭐ ${completed.length}/25 · ✨ ${stars.length}/30`;document.getElementById('objective').textContent=completed.length===25?'Obiettivo: trova le 30 Stelle!':`Missione ${Math.min(completed.length+1,25)}/25`;}
+function openOverlay(id){document.getElementById(id).style.display='flex'}
+function closeOverlays(){document.querySelectorAll('.overlay').forEach(e=>e.style.display='none')}
+function calendar(){const grid=document.getElementById('calendarGrid');grid.innerHTML='';for(let i=1;i<=25;i++){const b=document.createElement('button');b.className='day'+(completed.includes(i)?' done':'')+(i>completed.length+1&&!completed.includes(i)?' locked':'');b.textContent=(completed.includes(i)?'✓ ':'')+i+' Dic';b.onclick=()=>{if(i<=completed.length+1){closeOverlays();openMission(i-1)}else showToast('Completa prima le missioni precedenti!')};grid.appendChild(b)}document.getElementById('calendarStatus').textContent=`Missioni completate: ${completed.length}/25. ${gameWon?'Boris è stato sconfitto!':'La battaglia finale si sblocca il 25 dicembre.'}`;openOverlay('calendarOverlay')}
+function openMission(i){if(i<0||i>=25)return;activeMission=i;document.getElementById('missionTitle').textContent=`Missione ${i+1}: ${missions[i][0]}`;document.getElementById('missionText').textContent=missions[i][1];document.getElementById('missionExtra').textContent=i===11?'Lorenzo capisce il valore dell’amicizia e decide di aiutarti. Da ora sarà tuo alleato.':i===24?'È la sfida decisiva! Completa tutte le missioni precedenti per affrontare Boris.':'Avvicinati, parla con i personaggi e completa la prova.';document.getElementById('completeBtn').style.display=completed.includes(i+1)?'none':'inline-block';openOverlay('missionOverlay')}
+function completeMission(){const n=activeMission+1;if(n!==completed.length+1&&!completed.includes(n)){showToast('Segui l’ordine delle missioni!');return}if(n===25&&completed.length<24){showToast('Prima completa tutte le altre missioni!');return}if(!completed.includes(n))completed.push(n);save();updateHUD();closeOverlays();if(n===12)showToast('Lorenzo è diventato tuo alleato!');else showToast(`Missione ${n} completata!`);if(n===25){gameWon=true;localStorage.setItem('gt_boris_defeated','yes');setTimeout(()=>{document.getElementById('starStatus').textContent=`Stelle Segrete: ${stars.length}/30`;openOverlay('endingOverlay')},500)}}
+document.getElementById('completeBtn').onclick=completeMission;
+document.getElementById('closeMission').onclick=closeOverlays;
+document.getElementById('closeCalendar').onclick=closeOverlays;
+document.getElementById('continueGame').onclick=closeOverlays;
+document.getElementById('btn-Y').onclick=calendar;
+document.getElementById('btn-B').onclick=closeOverlays;
+document.getElementById('btn-A').onclick=interact;
+document.getElementById('btn-X').onclick=()=>{player.dash=18};
+function interact(){if(nearby>=0){const next=completed.length+1;if(nearby+1>next&&!completed.includes(nearby+1)){showToast('Questa zona si sbloccherà più avanti.');return}openMission(nearby)}else if(Math.hypot(player.x-1000,player.y-800)<100){showToast(completed.length>=12?'Lorenzo: «Adesso siamo una squadra!»':'Lorenzo ti osserva in silenzio.')}else showToast('Non c’è nulla da usare qui vicino.')}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='a')interact();if(e.key.toLowerCase()==='b')closeOverlays();if(e.key.toLowerCase()==='y')calendar();if(e.key.toLowerCase()==='x')player.dash=18});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');let stickId=null;
+function setJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=42,len=Math.hypot(dx,dy)||1;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);setJoy(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setJoy(e)});
+function resetJoy(){stickId=null;joy.x=joy.y=0;nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
+function roundedRect(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawTree(x,y,s=1){ctx.fillStyle='#70452d';ctx.fillRect(x-7*s,y,14*s,28*s);for(let i=0;i<3;i++){ctx.fillStyle=['#0e684e','#0b573f','#094b38'][i];ctx.beginPath();ctx.moveTo(x,y-65*s+i*23*s);ctx.lineTo(x-38*s+i*8*s,y+5*s+i*10*s);ctx.lineTo(x+38*s-i*8*s,y+5*s+i*10*s);ctx.closePath();ctx.fill()}ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(x,y-69*s,7*s,0,Math.PI*2);ctx.fill()}
+function worldDecor(){ctx.fillStyle='#d9eef0';ctx.fillRect(0,0,WORLD,WORLD);ctx.fillStyle='#b9d9dc';for(let x=0;x<WORLD;x+=100)for(let y=0;y<WORLD;y+=100){ctx.globalAlpha=((x+y)%3)?0.18:0.3;ctx.beginPath();ctx.arc(x+((y*7)%65),y+((x*3)%55),2,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ ctx.fillStyle='#c4dfe0';ctx.fillRect(900,650,200,650);ctx.fillRect(400,900,1200,120);ctx.fillRect(900,250,200,450);
+ const buildings=[[1250,820,'CASA ELFI'],[500,1200,'STALLE'],[1300,1180,'FABBRICA'],[500,700,'MAGAZZINO'],[1400,600,'TORRE'],[850,300,'FORTEZZA'],[1150,300,'FORTEZZA']];
+ for(const [x,y,t] of buildings){roundedRect(x-55,y-40,110,80,10,'#8e4b45');ctx.fillStyle='#553b39';ctx.beginPath();ctx.moveTo(x-65,y-40);ctx.lineTo(x,y-95);ctx.lineTo(x+65,y-40);ctx.fill();ctx.fillStyle='white';ctx.font='bold 12px Nunito';ctx.textAlign='center';ctx.fillText(t,x,y+8)}
+ drawTree(1000,1000,1.35);for(let i=0;i<8;i++)drawTree(350+(i*173)%1300,400+(i*227)%1200,.65);
+}
+function drawCharacter(x,y,color,label){ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(x,y+21,17,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-5,y-3,3,0,Math.PI*2);ctx.arc(x+5,y-3,3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#142333';ctx.font='bold 11px Nunito';ctx.textAlign='center';ctx.fillText(label,x,y-23)}
+function draw(){const w=innerWidth,h=innerHeight;camera.x=Math.max(0,Math.min(WORLD-w,player.x-w/2));camera.y=Math.max(0,Math.min(WORLD-h,player.y-h/2));ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(-camera.x,-camera.y);worldDecor();
+ for(let i=0;i<25;i++){const [x,y]=spots[i];ctx.fillStyle=completed.includes(i+1)?'#2a9d70':'#f3c75e';ctx.beginPath();ctx.arc(x,y,completed.includes(i+1)?13:17,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#172c3c';ctx.font='bold 12px Nunito';ctx.textAlign='center';ctx.fillText(i+1,x,y+4)}
+ if(gameWon){for(let i=0;i<30;i++){const a=i*2.399,rad=100+((i*47)%650),x=1000+Math.cos(a)*rad,y=1000+Math.sin(a)*rad;if(!stars.includes(i)){ctx.fillStyle='#ffe45e';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('★',x,y)}}}
+ drawCharacter(1000,800,completed.length>=12?'#287cba':'#7b4baf','Lorenzo');drawCharacter(1000,260,'#563c85','Boris');
+ drawCharacter(player.x,player.y,'#e1a63e','Marcello');
+ ctx.restore();
+ let best=9999;nearby=-1;for(let i=0;i<25;i++){if(completed.includes(i+1))continue;const [x,y]=spots[i],d=Math.hypot(player.x-x,player.y-y);if(d<best){best=d;nearby=i}}
+ document.getElementById('hint').textContent=nearby>=0&&best<90?`Premi A per: ${missions[nearby][0]}`:'Esplora il villaggio · A interagisci · X scatto · Y calendario';
+}
+function update(dt){let dx=(keys['arrowright']||keys['d']?1:0)-(keys['arrowleft']||keys['a']?1:0)+joy.x;let dy=(keys['arrowdown']||keys['s']?1:0)-(keys['arrowup']||keys['w']?1:0)+joy.y;const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}const speed=player.speed*(player.dash>0?2.1:1);player.x=Math.max(35,Math.min(WORLD-35,player.x+dx*speed*dt));player.y=Math.max(35,Math.min(WORLD-35,player.y+dy*speed*dt));if(player.dash>0)player.dash-=dt}
+function loop(t){const dt=Math.min((t-last)/16.67||1,2);last=t;if(!document.querySelector('.overlay[style*="display: flex"]'))update(dt);draw();requestAnimationFrame(loop)}
+updateHUD();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
